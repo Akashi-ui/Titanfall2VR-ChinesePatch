@@ -181,7 +181,7 @@
         font					Default_25
         zpos					5
         fgcolor_override		"225 225 225 255"
-        labelText				"點擊此卡片可在桌面上的瀏覽器中開啟最新版本下載頁面"
+        labelText				"點擊卡片可在桌面瀏覽器中開啟最新GitHub下載頁"
 
         pin_to_sibling			VersionButton
         pin_corner_to_sibling	TOP_LEFT

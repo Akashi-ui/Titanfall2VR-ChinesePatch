@@ -16,10 +16,12 @@ string function TF2VR_LeftButton( int controller, bool primary )
 	return primary ? primaries[controller] : secondaries[controller]
 }
 
+// Titan use takes the primary opposite the jump hand
 string function TF2VR_DisembarkHint( int controller )
 {
 	array<string> hints = [ "#HUD_TITAN_DISEMBARK", "#TF2VR_HINT_DISEMBARK_TOUCH", "#TF2VR_HINT_DISEMBARK_FRAME" ]
-	return hints[controller]
+	array<string> rightHints = [ "#TF2VR_HINT_DISEMBARK_RIGHT", "#TF2VR_HINT_DISEMBARK_RIGHT", "#TF2VR_HINT_DISEMBARK_FRAME_RIGHT" ]
+	return GetConVarInt( "tf2vr_jump_hand" ) == 0 ? rightHints[controller] : hints[controller]
 }
 
 // Titan ability swipes in offhand slot order
@@ -107,67 +109,6 @@ string function TF2VR_ButtonLabel( string key )
 	return key
 }
 
-// The native use prompt is normally resolved by the game, not by this script.
-// Keep that result when it is already localized or a RUI glyph; translate the
-// English fallback, and only then use the hand-dependent trigger name.
-string function TF2VR_UseButtonLabel( int weaponHand )
-{
-	string native = Localize( "%use%" )
-	string lower = native.tolower()
-	if ( lower == "use" || lower == "#use" || lower == "%use%" || lower == "use_button" )
-		native = Localize( "USE" )
-	lower = native.tolower()
-	if ( native == "" || lower == "use" || lower == "#use" || lower == "%use%" || lower == "use_button" )
-		native = weaponHand == 0 ? "右扳機" : "左扳機"
-	return TF2VR_ButtonLabel( native )
-}
-
-// The game expands %use% and the other prompt tokens only when the RUI draws
-// the hint, which is after this script returns.  Translate the resolved English
-// names (and any still-visible tokens) in one common post-processing step.
-string function TF2VR_TranslateButtons( string text, int weaponHand, int controller )
-{
-	if ( text == "" )
-		return text
-	string use = TF2VR_UseButtonLabel( weaponHand )
-	bool frame = controller == TF2VR_CONTROLLER_FRAME
-	string leftSecondary = TF2VR_ButtonLabel( TF2VR_LeftButton( controller, false ) )
-	string reload = weaponHand == 0 ? leftSecondary : TF2VR_ButtonLabel( frame ? "X" : "right B" )
-	string jump = TF2VR_ButtonLabel( frame ? "A" : "right A" )
-	string detonate = TF2VR_ButtonLabel( TF2VR_LeftButton( controller, true ) )
-	string aim = weaponHand == 0 ? "左扳機" : "右扳機"
-
-	text = StringReplace( text, "right trigger", "右扳機", true )
-	text = StringReplace( text, "left trigger", "左扳機", true )
-	text = StringReplace( text, "right shoulder", "右肩鍵", true )
-	text = StringReplace( text, "left shoulder", "左肩鍵", true )
-	text = StringReplace( text, "right bumper", "右肩鍵", true )
-	text = StringReplace( text, "left bumper", "左肩鍵", true )
-	text = StringReplace( text, "right stick", "右搖桿", true )
-	text = StringReplace( text, "left stick", "左搖桿", true )
-	text = StringReplace( text, "right grip", "右握持鍵", true )
-	text = StringReplace( text, "left grip", "左握持鍵", true )
-	text = StringReplace( text, "right A", "右側 A 鍵", true )
-	text = StringReplace( text, "left A", "左側 A 鍵", true )
-	text = StringReplace( text, "right B", "右側 B 鍵", true )
-	text = StringReplace( text, "left B", "左側 B 鍵", true )
-	text = StringReplace( text, "right X", "右側 X 鍵", true )
-	text = StringReplace( text, "left X", "左側 X 鍵", true )
-	text = StringReplace( text, "right Y", "右側 Y 鍵", true )
-	text = StringReplace( text, "left Y", "左側 Y 鍵", true )
-	text = StringReplace( text, "%use%", use, true )
-	text = StringReplace( text, "%jump%", jump, true )
-	text = StringReplace( text, "%reload%", reload, true )
-	text = StringReplace( text, "%melee%", "右搖桿", true )
-	text = StringReplace( text, "%ability%", use, true )
-	text = StringReplace( text, "%detonate%", detonate, true )
-	text = StringReplace( text, "%fire%", use, true )
-	text = StringReplace( text, "%attack%", use, true )
-	text = StringReplace( text, "%aim%", aim, true )
-	text = StringReplace( text, "%weaponPickup%", "握持鍵", true )
-	return text
-}
-
 int function TF2VR_PromptGesture( OnscreenHint hint )
 {
 	switch ( hint.locStringGamepad )
@@ -194,19 +135,26 @@ int function TF2VR_PromptGesture( OnscreenHint hint )
 	return -1
 }
 
-string function TF2VR_PromptTextRaw( OnscreenHint hint, int weaponHand, int controller )
+string function TF2VR_PromptText( OnscreenHint hint, int weaponHand, int controller )
 {
 	array<string> gestureNames = [ "上", "前", "下", "後" ]
-	string useButton = TF2VR_UseButtonLabel( weaponHand )
-	string abilityButton = TF2VR_ButtonLabel( weaponHand == 0 ? "右扳機" : "左扳機" )
+	string useButton = "%use%"
+	string abilityButton = TF2VR_ButtonLabel( weaponHand == 0 ? "right trigger" : "left trigger" )
 	string leftSecondary = TF2VR_ButtonLabel( TF2VR_LeftButton( controller, false ) )
 	bool frame = controller == TF2VR_CONTROLLER_FRAME
 	// Frame pauses with its left menu button, other controllers share left secondary with left hand reload
 	string pauseButton = frame ? TF2VR_ButtonLabel( "left Menu" ) : leftSecondary
-	string detonateButton = TF2VR_ButtonLabel( TF2VR_LeftButton( controller, true ) )
 	// Frame right B, X and Y all reload, X is closest to the stick
-	string reloadButton = weaponHand == 0 ? leftSecondary : TF2VR_ButtonLabel( frame ? "X" : "右 B" )
-	string jumpButton = TF2VR_ButtonLabel( frame ? "A" : "右 A" )
+	string reloadButton = weaponHand == 0 ? leftSecondary : TF2VR_ButtonLabel( frame ? "X" : "right B" )
+	string leftPrimary = TF2VR_ButtonLabel( TF2VR_LeftButton( controller, true ) )
+	string rightPrimary = TF2VR_ButtonLabel( frame ? "A" : "right A" )
+	// satchel detonation takes the primary opposite the jump hand
+	bool leftJump = GetConVarInt( "tf2vr_jump_hand" ) == 0
+	string jumpButton = leftJump ? leftPrimary : rightPrimary
+	string detonateButton = leftJump ? rightPrimary : leftPrimary
+	bool swapSticks = GetConVarBool( "tf2vr_swap_sticks" )
+	string moveStick = swapSticks ? "右搖桿" : "左搖桿"
+	string turnStick = swapSticks ? "左搖桿" : "右搖桿"
 
 	switch ( hint.locStringGamepad )
 	{
@@ -235,18 +183,18 @@ string function TF2VR_PromptTextRaw( OnscreenHint hint, int weaponHand, int cont
 			return "在空中再次按下" + jumpButton + "進行二段跳"
 		case "#TRAINING_HINT_SPRINT_BUTTON":
 		case "#TRAINING_HINT_SPRINT_BUTTON_KBM":
-			return "按下左搖桿衝刺"
+			return "按下" + moveStick + "衝刺"
 		case "#TRAINING_HINT_WALLRUN":
 		case "#TRAINING_WALLRUN_REMINDER":
 			return "朝牆壁跳躍即可滑牆"
 		case "#TRAINING_HINT_CROUCH":
-			return "彎腰、蹲下或向下撥動右搖桿。衝刺時會進行滑鏟"
+			return "彎腰、蹲下或向下撥動" + turnStick + "。衝刺時會進行滑鏟"
 		case "#HINT_CROUCH":
 		case "#SP_SHELL_CROUCH_HINT":
-			return "彎腰、蹲下或向下撥動右搖桿"
+			return "彎腰、蹲下或向下撥動" + turnStick
 		case "#TRAINING_HINT_RELOAD":
 		case "#TRAINING_HINT_RELOAD_KBM":
-			return reloadButton + " 按下以重新裝填彈藥"
+			return "按下 " + reloadButton + " 以重新裝填彈藥"
 		case "#TRAINING_HINT_WEAPON_PICKUP":
 		case "#TRAINING_HINT_WEAPON_PICKUP_KBM":
 			return "用空手拾取帶有高亮輪廓的武器"
@@ -255,7 +203,7 @@ string function TF2VR_PromptTextRaw( OnscreenHint hint, int weaponHand, int cont
 		case "#TF2VR_HINT_DRAW":
 			return "鬆開握持鍵即可收起武器。將手伸向肩後即可取出武器"
 		case "#TF2VR_HINT_MAGAZINE":
-			return ( weaponHand == 0 ? "右側" : "左側" ) + "從肩後取出彈匣"
+			return "從" + ( weaponHand == 0 ? "右側" : "左側" ) + "肩後取出彈匣"
 		case "#TF2VR_HINT_NO_AMMO":
 			return "沒有彈藥"
 		case "#TF2VR_HINT_HIP":
@@ -274,7 +222,7 @@ string function TF2VR_PromptTextRaw( OnscreenHint hint, int weaponHand, int cont
 		case "#SATCHEL_HINT_TAP_TWICE":
 			return "按下 " + detonateButton + " 來引爆已放置的炸藥包"
 		case "#TRAINING_HINT_MELEE":
-			return "空手時按住握持鍵並揮拳，或按下右搖桿"
+			return "空手時按住握持鍵並揮拳"
 		case "#TRAINING_HINT_CLOAK":
 			return "按下 " + abilityButton + " 隱形"
 		case "#TIMESHIFT_HINT_DEFAULT":
@@ -287,9 +235,9 @@ string function TF2VR_PromptTextRaw( OnscreenHint hint, int weaponHand, int cont
 		case "#TRAINING_HINT_GAUNTLET_RESTART":
 			return "按下 " + pauseButton + " 選擇重新開始訓練"
 		case "#HINT_LOGBOOK_UPDATED":
-			return "記錄已更新。騰出左手，然後按下 " + pauseButton
+			return frame ? "記錄已更新。按下 " + pauseButton : "記錄已更新。騰出左手，然後按下 " + pauseButton
 		case "#HINT_DASH":
-			return "使用左搖桿調整方向，然後按下 " + jumpButton + " 進行衝刺"
+			return "使用" + moveStick + "調整方向，然後按下 " + jumpButton + " 進行衝刺"
 		case "#TITAN_TRAINING_HINT_VORTEX":
 		case "#TITAN_TRAINING_HINT_VORTEX_KBM":
 			return "按住左扳機並向前揮動。鬆開扳機即可反彈來襲的子彈"
@@ -299,7 +247,7 @@ string function TF2VR_PromptTextRaw( OnscreenHint hint, int weaponHand, int cont
 		case "#CRANE_OPERATION_HINT_KEYBOARD":
 		case "#CRANE_OPERATION_HINT_GAMEPAD":
 		case "#CRANE_OPERATION_HINT_GAMEPAD_SOUTHPAW":
-			return "使用左搖桿移動起重機，按下 " + useButton + " 將其放下"
+			return "使用" + moveStick + "移動起重機，按下 " + useButton + " 將其放下"
 		case "#HINT_WEAPON_PRESS":
 		case "#HINT_WEAPON_HOLD":
 			if ( TF2VR_PromptGesture( hint ) < 0 )
@@ -312,9 +260,4 @@ string function TF2VR_PromptTextRaw( OnscreenHint hint, int weaponHand, int cont
 
 	string localizedHint = Localize( hint.locStringGamepad )
 	return localizedHint == "" ? hint.locStringGamepad : localizedHint
-}
-
-string function TF2VR_PromptText( OnscreenHint hint, int weaponHand, int controller )
-{
-	return TF2VR_TranslateButtons( TF2VR_PromptTextRaw( hint, weaponHand, controller ), weaponHand, controller )
 }

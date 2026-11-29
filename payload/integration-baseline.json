@@ -1,10 +1,10 @@
 {
   "Northstar.dll": "ff9bd1dc1606a2f3e8109d52b3d9a491b07869fc04cf600aabcdf47fb2c96547",
-  "plugins/Titanfall2VR.dll": "d70eabbd64d6295d2d862bf6f9c6b17e90f21af7574af0a1d49832484c45cfc7",
+  "plugins/Titanfall2VR.dll": "f8e85b51f3f6b7638fa5a4364f5a0f14c0bd6b6aa0858f7c582cbd83e32c56e1",
   "cockpit": {
     "resource/ui/menus/ingame_sp.menu": "a6fe10fee947f662aa2923369c167eb92312a5a7a6f2c9ed24b2c2fdb4fd33c2",
     "resource/ui/menus/tf2vr_advanced_settings.menu": "33eb0b6382772d469496fcb6d0271f46a65c958f59e5e690f1dd79628a8bd771",
-    "resource/ui/menus/tf2vr_settings.menu": "f7bff7a73fcf79239b64eca369c41588cdcbc79bf59b41469be89fe9449d5bff",
+    "resource/ui/menus/tf2vr_settings.menu": "ca9332a8a9bd7856abd9e319c44a6b22ec1f0f9c8c45fdeb90c25e96142d7cf7",
     "scripts/vscripts/sh_codecallbacks.gnut": "01989b8372a6abbe74085802bbe45a4b264c85feb74e9dbbffc3a6bbf72491f7",
     "scripts/vscripts/sh_consts.gnut": "64f1473731ec9fed38b4fbc43c95095a16b47295b2e23a6c6fdbcb079d24af6c",
     "scripts/vscripts/sh_highlight.gnut": "209cde04983468774ab2d12888f44ab949865e9939ba3e9ef0606f7c07c6d449",
@@ -24,8 +24,8 @@
     "scripts/vscripts/tf2vr_memory_room.gnut": "b0bc51a604db8c0dfbf7a4da7942a8ae6c5673584d1a9587cf4345b42417a443",
     "scripts/vscripts/tf2vr_menu.nut": "fa7f91b5321202b127090459219343f772a3080d98927cc45ba016f3c9dd6e05",
     "scripts/vscripts/tf2vr_pickups.gnut": "4a2ce0228fb7692c13045b325741080aebb2f984545b1559963c543e24511040",
-    "scripts/vscripts/tf2vr_prompts.nut": "8896c62349ecfc10a496061709889c956973f5f04920316e9f3fa1f04fac7b2b",
-    "scripts/vscripts/tf2vr_settings.nut": "7033f47cccf8b182795d102466a033ade5376e39628e49ad667c3c3702f5a26d",
+    "scripts/vscripts/tf2vr_prompts.nut": "269b380a7bf30156797112ba41574d204e46220e57da0576ca35b98de3dc1b4b",
+    "scripts/vscripts/tf2vr_settings.nut": "2b1c7236a24b9d2ba569ffb1232148f8c847a0a9d5697f57df37cfc3ef226b61",
     "scripts/vscripts/tf2vr_titan.gnut": "7abfafcdbe09707cee868863d1140ee88f36d48174242fc15b08024377cd2165",
     "scripts/vscripts/_utility.gnut": "a9a2068b9b3a9ad8bfa724c9a50f60e4a78dbceebb5387430c920130776832d7",
     "scripts/vscripts/client/cl_cockpit_model_names.gnut": "8728f788c84ba4ec8f4164969cc76f74e8adacaa3f89b2c9343c4b8198806bb2",
@@ -73,7 +73,8 @@
     "6b550331c17830999602f573c59307544bcb357838aad11ff00037cbe59523f3",
     "9a555fe9f6fc19bd3ab3f81459643aaaa2c9f55350510d4db3917c3085818450",
     "9b0d00ed4e6dbfbea2e1f860dfd9827fecb60e6a76edf1ea7872d0dca97ccb2a",
-    "890b9fc8261bb674c2e53703ee87dc34c8e4275b87402213eba1b5d8f4433d65"
+    "890b9fc8261bb674c2e53703ee87dc34c8e4275b87402213eba1b5d8f4433d65",
+    "f8e85b51f3f6b7638fa5a4364f5a0f14c0bd6b6aa0858f7c582cbd83e32c56e1"
   ],
   "compatibleFileVariants": {
     "scripts/vscripts/ui/panel_mainmenu.nut": [

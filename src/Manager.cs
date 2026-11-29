@@ -52,7 +52,7 @@ namespace Zecole.TitanfallChinese {
   }
   private static string ReadyFile(string root) {
    string name;using(var sha=SHA256.Create())name=BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(Path.GetFullPath(root).ToLowerInvariant())));
-   var dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Zecole","Titanfall2VR","Ready");Directory.CreateDirectory(dir);return Path.Combine(dir,name+".txt");
+   var dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Zecole","Titanfall2VR","Ready");Directory.CreateDirectory(dir);var version=typeof(Manager).Assembly.GetName().Version.ToString(3);return Path.Combine(dir,name+"-"+version+".txt");
   }
   internal static bool IsReady(string root,string version) {
    try {
@@ -62,7 +62,13 @@ namespace Zecole.TitanfallChinese {
     return File.ReadAllText(ReadyFile(root))==Fingerprint(root);
    }catch{return false;}
   }
-  internal static void MarkReady(string root){File.WriteAllText(ReadyFile(root),Fingerprint(root));}
+  internal static void MarkReady(string root){
+    try {
+     var file=ReadyFile(root);
+     try { if(File.Exists(file)) File.SetAttributes(file,FileAttributes.Normal); } catch {}
+     File.WriteAllText(file,Fingerprint(root));
+    } catch {}
+   }
   internal static void Verify(string path,string hash) {
    using(var sha=SHA256.Create()) using(var input=File.OpenRead(path)) {
     if(!BitConverter.ToString(sha.ComputeHash(input)).Replace("-","").Equals(hash,StringComparison.OrdinalIgnoreCase))throw new IOException("下载的文件校验不通过，重试或到发布页面手动下载。");
