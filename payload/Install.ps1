@@ -4,6 +4,25 @@
 )
 $ErrorActionPreference='Stop'
 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
+
+function Remove-StagingDirectory {
+ param([string]$Path,[string]$Root)
+ if([string]::IsNullOrWhiteSpace($Path) -or [string]::IsNullOrWhiteSpace($Root)){return}
+ try {
+  $full=[IO.Path]::GetFullPath($Path)
+  $rootFull=[IO.Path]::GetFullPath($Root)
+  $parent=[IO.Path]::GetDirectoryName($full)
+  if($null -eq $parent -or $parent.TrimEnd([char]'\') -ne $rootFull.TrimEnd([char]'\')){Write-Output ('staging cleanup skipped: path is not directly under TF2VR: '+$full);return}
+  $leaf=[IO.Path]::GetFileName($full)
+  if($leaf -notmatch '^chinese-menu-staging-[0-9a-fA-F]{32}$'){Write-Output ('staging cleanup skipped: unexpected staging name: '+$full);return}
+  if(-not(Test-Path -LiteralPath $full -PathType Container)){return}
+  $items=@(Get-ChildItem -LiteralPath $full -Force -ErrorAction Stop)
+  if($items.Count -ne 0){Write-Output ('staging cleanup skipped: directory is not empty: '+$full);return}
+  Remove-Item -LiteralPath $full -Force -ErrorAction Stop
+  Write-Output ('staging directory removed: '+$full)
+ } catch { Write-Output ('staging cleanup failed: '+$_.Exception.Message) }
+}
+
 try {
  if(Get-Process Titanfall2,Titanfall2VRLauncher -ErrorAction SilentlyContinue){throw '安装或修复之前，请先关闭《泰坦陨落 2》和 VR 启动器。'}
  $gamePath=(Resolve-Path -LiteralPath $GameRoot).Path
@@ -153,6 +172,7 @@ $backup = Join-Path $profileRoot ('chinese-menu-backups\v' + $patchVersion + '-'
   if((Get-FileHash -LiteralPath $startupPath -Algorithm SHA256).Hash -ne $expectedStartup){throw 'VR 启动教程文件校验失败，安装已回滚。'}
   }
  } catch {
+  $installError=$_
   if($promptChanged -and $promptOriginalValid -and (Test-Path -LiteralPath $promptOriginal)){Copy-Item -LiteralPath $promptOriginal -Destination $promptPath -Force}
   if($startupChanged){Copy-Item -LiteralPath (Join-Path $backup 'startup-text-before.r8') -Destination $startupPath -Force}
   if($newMod){[IO.Directory]::Move($modPath,(Join-Path $stage 'Chinese.MenuTest'))}
@@ -160,12 +180,19 @@ $backup = Join-Path $profileRoot ('chinese-menu-backups\v' + $patchVersion + '-'
   if($modMoved){[IO.Directory]::Move((Join-Path $backup 'Chinese.MenuTest'),$modPath)}
   if($pluginMoved){[IO.File]::Move((Join-Path $backup 'Chinese.CaptionLayout.dll'),$pluginPath)}
   if(Test-Path -LiteralPath (Join-Path $backup 'enabledmods.json')){Copy-Item -LiteralPath (Join-Path $backup 'enabledmods.json') -Destination $enabledPath -Force}
-  throw
+  try { Remove-StagingDirectory -Path $stage -Root $profileRoot } catch {}
+  throw $installError
  }
+  try { Remove-StagingDirectory -Path $stage -Root $profileRoot } catch {}
  Write-Output ('现有文件的备份位置：'+$backup)
  if($Action -eq 'Install' -and $promptChanged){Write-Output '按键提示脚本已替换为本地化版本。'}
  elseif($Action -eq 'Install'){Write-Output '按键提示脚本保持当前版本（未匹配或无法安全替换）。'}
  elseif($promptChanged){Write-Output '按键提示脚本已恢复原始版本。'}
  if($Action -eq 'Install'){Write-Output '中文补丁已安装。请通过 VR 模组启动器进入游戏。'}
  else {Write-Output '已移除中文补丁，并将可确认的启动引导文件恢复为原始版本。'}
-}catch{Write-Host $_.Exception.Message -ForegroundColor Red;exit 1}
+}catch{
+ $stagingError=$_
+ try { Remove-StagingDirectory -Path $stage -Root $profileRoot } catch {}
+ Write-Host $stagingError.Exception.Message -ForegroundColor Red
+ exit 1
+}

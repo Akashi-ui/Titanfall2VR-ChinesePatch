@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -217,6 +217,7 @@ namespace Zecole.TitanfallChinese
         private readonly Label patchBadge = new Label();
         private readonly Button update = new Button();
         private readonly Button launch = new Button();
+        private readonly Button installOnly = new Button();
         private readonly Button vrInstaller = new Button();
         private UpdateResult latest;
         private string latestVr;
@@ -268,8 +269,10 @@ namespace Zecole.TitanfallChinese
             foreach(var badge in new[]{vrBadge,patchBadge}){badge.TextAlign=ContentAlignment.MiddleRight;badge.BackColor=Card;Controls.Add(badge);}
             ButtonStyle(launch,"▶ 检查更新并启动游戏（含中文补丁）",24,437,752,true);launch.Height=61;launch.Font=new Font("Microsoft YaHei UI",15,FontStyle.Bold);
             launch.Click+=async delegate{await PlayLatest(pathBox.Text);};
-            status.SetBounds(26,511,748,27);status.Text="一键检查补丁更新、安装补丁并启动游戏。";Controls.Add(status);
-            updateStatus.SetBounds(26,542,748,25);updateStatus.ForeColor=Muted;Controls.Add(updateStatus);
+            ButtonStyle(installOnly,"仅安装补丁",525,511,251,false);installOnly.Height=53;installOnly.Font=new Font("Microsoft YaHei UI",11,FontStyle.Regular);
+            installOnly.Click+=async delegate{await Apply("Install",pathBox.Text);};
+            status.SetBounds(26,511,480,27);status.Text="一键检查补丁更新、安装补丁并启动游戏。";Controls.Add(status);
+            updateStatus.SetBounds(26,542,480,25);updateStatus.ForeColor=Muted;Controls.Add(updateStatus);
             progress.SetBounds(24,572,752,4);progress.Style=ProgressBarStyle.Marquee;progress.Visible=false;Controls.Add(progress);
             TextLabel("游戏目录",26,589,88,27,9,Muted);pathBox.SetBounds(126,585,527,31);pathBox.BackColor=Card;pathBox.ForeColor=Ink;pathBox.AutoEllipsis=true;pathBox.TextAlign=ContentAlignment.MiddleLeft;pathBox.Padding=new Padding(10,0,10,0);Controls.Add(pathBox);
             var games=Program.FindGames();if(games.Count>0)pathBox.Text=games[0];pathTip.SetToolTip(pathBox,pathBox.Text);
@@ -334,7 +337,7 @@ namespace Zecole.TitanfallChinese
         }
 
         private void SetBusy(bool value) {
-            busy=value;install.Enabled=restore.Enabled=browse.Enabled=pathBox.Enabled=launch.Enabled=vrInstaller.Enabled=!value;
+            busy=value;install.Enabled=installOnly.Enabled=restore.Enabled=browse.Enabled=pathBox.Enabled=launch.Enabled=vrInstaller.Enabled=!value;
             checkUpdate.Enabled=!value&&!checking;update.Enabled=!value&&latest!=null&&latest.Newer&&latest.Url!=null;
             progress.Visible=value;
         }
